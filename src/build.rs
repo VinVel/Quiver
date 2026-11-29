@@ -28,6 +28,7 @@ const SIDECARS: &[&str] = &[
 
 fn main() {
     configure_build_tracking();
+    build_window_icon();
     fs::create_dir_all(sidecar_dir()).expect("failed to create OUT_DIR sidecar directory");
     yt_dlp::stage();
     yt_sub_converter::stage();
@@ -35,6 +36,19 @@ fn main() {
     bgutil_pot_provider::stage();
     ffmpeg::stage();
     write_sidecar_manifest();
+}
+
+fn build_window_icon() {
+    let qt = qtbridge_build_utils::qt_build::QtInstallation::default();
+    let mut builder = cc::Build::new();
+    builder.cpp(true).std("c++17").file("src/window_icon.cpp");
+    qt.configure_builder(&mut builder);
+    for include in qt.include_dirs(["Gui"], false) {
+        builder.include(include);
+    }
+    builder.compile("quiver_window_icon");
+    qt.link_modules(["Gui"]);
+    println!("cargo:rerun-if-changed=src/window_icon.cpp");
 }
 
 fn configure_build_tracking() {

@@ -25,6 +25,7 @@ const ICONS: &[(&str, &str)] = &[
     ("cookie", include_str!("../lucide/icons/cookie.svg")),
     ("license", include_str!("../lucide/icons/file-text.svg")),
     ("cancel", include_str!("../lucide/icons/x.svg")),
+    ("info", include_str!("../lucide/icons/info.svg")),
 ];
 
 struct LicenseRow {
@@ -61,7 +62,7 @@ impl Default for Backend {
             directory: inputs.directory,
             cookies: inputs.cookies_path,
             preview: String::new(),
-            status: "Paste a URL to preview the command.".into(),
+            status: String::new(),
             running: false,
             selected: 0,
             advanced: false,
@@ -394,10 +395,17 @@ impl Backend {
 }
 
 pub fn run() {
-    QApp::new()
-        .register::<Backend>()
+    let mut app = QApp::new();
+    let icon = include_bytes!("app-icon.png");
+    // SAFETY: QApp has created QGuiApplication, and these bytes remain valid for the call.
+    unsafe { quiver_set_window_icon(icon.as_ptr(), icon.len()) };
+    app.register::<Backend>()
         .load_qml(include_bytes!("qml/Main.qml"))
         .run();
+}
+
+unsafe extern "C" {
+    fn quiver_set_window_icon(data: *const u8, len: usize);
 }
 
 fn quote_argument(arg: &str) -> String {

@@ -133,7 +133,7 @@ ApplicationWindow {
             TextField {
                 id: urlField
                 Layout.fillWidth: true
-                placeholderText: "Paste a URL to preview a download"
+                placeholderText: "Paste a URL to preview the command."
                 text: Backend.url
                 onTextEdited: Backend.setUrl(text)
                 onAccepted: if (Backend.preview.length && !Backend.running) Backend.startDownload()
@@ -208,26 +208,42 @@ ApplicationWindow {
                                 text: root.presetNames[index]
                                 highlighted: Backend.selected === index
                                 leftPadding: 40
+                                background: Rectangle {
+                                    radius: 8
+                                    color: presetDelegate.highlighted ? root.palette.highlight
+                                        : presetDelegate.hovered ? root.palette.alternateBase : root.palette.base
+                                    border.color: presetDelegate.highlighted ? root.palette.highlight : root.palette.mid
+                                }
                                 Image {
                                     x: 12; anchors.verticalCenter: parent.verticalCenter
                                     width: 24; height: 24
-                                    source: Backend.iconUrl(presetDelegate.index % 2 === 0 ? "file-video" : "file-audio", root.palette.text.toString())
+                                    source: Backend.iconUrl(presetDelegate.index % 2 === 0 ? "file-video" : "file-audio",
+                                        (presetDelegate.highlighted ? root.palette.highlightedText : root.palette.text).toString())
                                 }
                                 onClicked: Backend.selectPreset(index)
                             }
                         }
-                        CheckBox {
-                            text: "Advanced Subtitle Pipeline"
-                            checked: Backend.advanced
-                            enabled: root.advancedPreset
-                            onToggled: Backend.setAdvanced(checked)
-                        }
-                        Label {
-                            text: "For YouTube video presets; improves subtitle conversion."
-                            visible: root.advancedPreset
-                            font.pixelSize: 13
-                            wrapMode: Text.WordWrap
+                        RowLayout {
                             Layout.fillWidth: true
+                            spacing: 0
+                            CheckBox {
+                                text: "Advanced Subtitle Pipeline"
+                                checked: Backend.advanced
+                                enabled: root.advancedPreset
+                                onToggled: Backend.setAdvanced(checked)
+                            }
+                            ToolButton {
+                                id: subtitleInfo
+                                Accessible.name: "About the advanced subtitle pipeline"
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 18; height: 18
+                                    source: Backend.iconUrl("info", root.palette.buttonText.toString())
+                                }
+                                ToolTip.visible: hovered || activeFocus
+                                ToolTip.text: "For YouTube video presets; improves subtitle conversion."
+                            }
+                            Item { Layout.fillWidth: true }
                         }
                     }
                 }
@@ -290,7 +306,7 @@ ApplicationWindow {
                             font.pixelSize: 13
                         }
                         Item { Layout.fillHeight: true }
-                        Label { text: "About"; font.bold: true }
+                        Label { text: "About"; font.bold: true; font.pixelSize: 20 }
                         Label {
                             text: "Quiver includes third-party open-source components."
                             Layout.fillWidth: true
@@ -324,7 +340,7 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             TextArea {
-                                text: Backend.preview.length ? Backend.preview : "Paste a URL to preview the command."
+                                text: Backend.preview
                                 readOnly: true
                                 selectByMouse: true
                                 wrapMode: TextArea.WrapAnywhere
@@ -350,29 +366,26 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             wrapMode: Text.WordWrap
                         }
-                        ListView {
-                            id: outputList
+                        Frame {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            clip: true
-                            model: outputModel
-                            reuseItems: true
-                            ScrollBar.vertical: ScrollBar {}
-                            Label {
-                                anchors.centerIn: parent
-                                visible: outputModel.count === 0
-                                text: "Run the download to see its output here."
-                            }
-                            delegate: Text {
-                                id: outputText
-                                required property string richText
-                                width: outputList.width - 20
-                                text: richText.length ? richText : " "
-                                textFormat: Text.RichText
-                                color: root.palette.text
-                                font.family: "monospace"
-                                font.pixelSize: 14
-                                wrapMode: Text.WrapAnywhere
+                            ListView {
+                                id: outputList
+                                anchors.fill: parent
+                                clip: true
+                                model: outputModel
+                                reuseItems: true
+                                ScrollBar.vertical: ScrollBar {}
+                                delegate: Text {
+                                    required property string richText
+                                    width: outputList.width - 20
+                                    text: richText.length ? richText : " "
+                                    textFormat: Text.RichText
+                                    color: root.palette.text
+                                    font.family: "monospace"
+                                    font.pixelSize: 14
+                                    wrapMode: Text.WrapAnywhere
+                                }
                             }
                         }
                     }
@@ -382,6 +395,7 @@ ApplicationWindow {
         Label {
             Layout.fillWidth: true
             text: Backend.status
+            visible: Backend.status.length > 0
             elide: Text.ElideRight
             Accessible.role: Accessible.StaticText
         }

@@ -1687,10 +1687,12 @@ version = "0.2.1"
 dependencies = [
  "ashpd",
  "base64 0.22.1",
+ "cc",
  "clap",
  "directories",
  "nix",
  "qtbridge",
+ "qtbridge-build-utils",
  "reqwest",
  "scraper",
  "serde",
