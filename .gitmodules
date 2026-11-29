@@ -7,3 +7,6 @@
 [submodule "yt-dlp"]
 	path = yt-dlp
 	url = https://github.com/yt-dlp/yt-dlp.git
+[submodule "lucide"]
+	path = lucide
+	url = https://github.com/lucide-icons/lucide.git
