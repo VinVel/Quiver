@@ -1,70 +1,39 @@
 # Quiver
 
-Quiver is a terminal interface for `yt-dlp`. Paste a URL, choose one of eight
-presets, review the generated command, and run the download. It keeps the
-common format, cookie, subtitle, and YouTube POT options available without
-requiring you to write a `yt-dlp` command by hand.
+Quiver is a Qt Quick interface for `yt-dlp`. Paste a URL, choose one of eight
+presets, review the command preview, and start a download without writing a
+`yt-dlp` command by hand.
 
 ## Features
 
-- Eight presets: YouTube or general sites, video or audio, with or without cookies.
+- Eight presets for YouTube or general sites, video or audio, with or without cookies.
 - Editable save directory and cookies file, with saved paths reused between runs.
-- Automatic command preview, streaming output, and download cancellation.
+- Location pickers using the desktop portal on Linux when available, with a Qt
+  dialog fallback, and native dialogs on Windows and macOS.
+- Automatic command preview, colored streaming output, and download cancellation.
 - Optional advanced subtitle conversion for YouTube video downloads.
-- Four color themes, light and dark modes, help, and third-party license notices.
-- Bundled `yt-dlp`, Deno, POT provider, and YTSubConverter sidecars. Windows and
-  Linux archives also contain FFmpeg and ffprobe. macOS uses Homebrew FFmpeg.
+- A virtualized viewer for third-party license notices.
+- Qt Quick Controls that follow the operating system's appearance.
+- Sidecars for `yt-dlp`, Deno, the POT provider, and YTSubConverter. FFmpeg and
+  ffprobe are staged alongside Quiver on Windows and Linux; macOS uses Homebrew tools.
 
-## Install or upgrade
+## Availability
 
-Install [Rust and Cargo](https://rustup.rs/) and
-[cargo-binstall](https://github.com/cargo-bins/cargo-binstall), then run the same
-command on Windows, macOS, and Linux:
-
-```sh
-cargo binstall --git https://github.com/VinVel/Quiver --only-signed quiver
-```
-
-The command installs Quiver and all six sidecars from a signed release archive.
-Run it again to upgrade. The first TUI release must be published before this
-command can install the new app; the existing `v0.2.1` release contains the old
-desktop packages.
-
-On macOS, install FFmpeg and ffprobe with Homebrew as well:
-
-```sh
-brew install ffmpeg
-```
-
-Windows and Linux archives include both tools, so they do not need a separate
-system installation. 
+GUI builds currently target Linux x86_64 and Windows x64. macOS arm64 support is
+experimental. Release packaging is being redesigned, so there is no current
+installer or archive for this version. Build from source to try it now.
 
 ## Use
 
-Run `quiver` in a terminal. Paste a URL, click a preset, adjust the save directory
-and cookies file if needed, then press Enter to prepare and Ctrl+R to run.
-The command preview updates when inputs change. Press F1 for the full key list.
-
-| Key | Action |
-| --- | --- |
-| F2 / F3 | Edit save directory / cookies file |
-| Tab | Accept a save directory suggestion |
-| Ctrl+A | Select all text in the focused field |
-| Shift+← / Shift+→ | Select text |
-| Ctrl+← / Ctrl+→ | Move by word in a field |
-| Ctrl+Backspace / Ctrl+Delete | Delete a word in a field |
-| Ctrl+P | Prepare the command |
-| Ctrl+R | Run the previewed command |
-| Ctrl+X | Cancel the current download |
-| Ctrl+L | View third-party licenses |
-| Ctrl+C | Quit |
-
-Use the mouse to select presets, colors, display mode, and subtitle conversion.
-The mouse wheel scrolls command output and licenses.
+Run `quiver`, paste a URL, and select a preset. The preview updates as you edit
+the URL, preset, save directory, or cookies path. Use the location buttons to
+choose paths, or type them directly. Click **Download** to start, and **Cancel**
+to stop an active download. The output panel follows new lines until you scroll
+back. The **Licenses** button opens the third-party notices.
 
 The advanced subtitle pipeline applies to YouTube video presets. It downloads
 YouTube `srv3` subtitles, converts them with YTSubConverter, then remuxes the
-result using FFmpeg. See `quiver --help` for command-line options.
+result using FFmpeg.
 
 ## Build from source
 
@@ -75,20 +44,33 @@ git clone --recurse-submodules https://github.com/VinVel/Quiver.git
 cd Quiver
 ```
 
-Building requires stable Rust, [uv](https://docs.astral.sh/uv/), Node.js as
-specified in `.node-version`, npm, and the .NET 10 SDK for YTSubConverter.
-On Linux, also install a C/C++ toolchain, OpenSSL development headers, and
-`pkg-config`. uv uses `.python-version` (Python 3.11) for the yt-dlp build.
-The build script prepares the sidecars; it can download upstream tools.
+Building requires stable Rust (1.88 or newer), a C++ toolchain, Qt 6.10 or
+newer with Qt Base private development headers, Qt Quick, Qt Quick Controls,
+Qt Quick Dialogs, Qt SVG, and `qmake` in `PATH`. On Fedora, the private headers
+are supplied by the matching `qt6-qtbase-private-devel` package. The sidecar
+build also requires [uv](https://docs.astral.sh/uv/), Node.js
+as specified in `.node-version`, npm, and the .NET 10 SDK. uv uses
+`.python-version` (Python 3.11) for yt-dlp. Linux additionally needs OpenSSL
+development headers and `pkg-config`; a Wayland session needs the Qt Wayland
+plugin. Linux location browsing uses the desktop file chooser portal when
+available and falls back to Qt's dialog when it is not.
+
+The build script prepares the sidecars and may download upstream tools.
 
 ```sh
 cargo build --locked --bins
 cargo run --locked --bin quiver
 ```
 
+On macOS, install FFmpeg and ffprobe with Homebrew:
+
+```sh
+brew install ffmpeg
+```
+
 For local development, `QUIVER_YT_DLP_BINARY` can point to a custom yt-dlp
-executable. A normal installation resolves sidecars beside the `quiver`
-executable.
+executable. Normal runs resolve the sidecars beside the `quiver` executable.
+Python, uv, and a system yt-dlp are not required at runtime.
 
 Run the project checks with:
 
@@ -99,15 +81,15 @@ cargo test --locked
 cargo clippy --locked --all-targets --all-features
 ```
 
-For archive creation, signing, and GitHub release steps, see
-[the release guide](docs/releasing.md).
+See [the release guide](docs/releasing.md) for the current release status.
 
 ## Licenses
 
-Quiver is licensed under GPL-3.0-or-later; see [LICENSE](LICENSE). The TUI's
+Quiver is licensed under GPL-3.0-or-later; see [LICENSE](LICENSE). The GUI's
 license viewer displays [Rust crate license notices](licenses/third-party.html).
+Those notices include qtbridge-rust's LGPL-3.0-only terms.
 The build uses the [yt-dlp](https://github.com/yt-dlp/yt-dlp),
 [bgutil POT provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider),
-and [YTSubConverter](https://github.com/arcusmaximus/YTSubConverter) submodules.
-Release archives also contain Deno and, on Windows and Linux, FFmpeg and
-ffprobe. Each tool retains its own license.
+[YTSubConverter](https://github.com/arcusmaximus/YTSubConverter), and
+[Lucide](https://github.com/lucide-icons/lucide) submodules. Each tool and icon
+retains its own license.

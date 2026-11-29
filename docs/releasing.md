@@ -1,42 +1,19 @@
-# TUI release archives
+# Release status
 
-The six native GitHub Actions jobs build Quiver and its sidecars on their matching
-Windows, macOS, or GNU/Linux runner. Each job creates a root-level `.txz` archive,
-signs it with Minisign-compatible `rsign`, verifies a signed cargo-binstall
-installation into an empty Cargo home, and uploads the archive and `.sig` to a
-draft GitHub Release.
-uv supplies Python 3.11 from `.python-version` for the build and packaging scripts.
+Quiver's Qt Quick version has no release packaging workflow yet. CI builds and
+tests the GUI and sidecars on Linux x86_64 and Windows x64, with experimental
+macOS arm64 coverage. No GitHub Release archives, signatures, or cargo-binstall
+installation path are produced. Do not tag a new release until a packaging and
+installation process has been designed and tested.
 
-Before the first TUI release, add the complete contents of the locally generated,
-ignored `.secrets/quiver-release.key` file as the repository Actions secret
-`QUIVER_MINISIGN_SECRET_KEY`. Back up that key outside the repository. The public
-key is already in the root `Cargo.toml`; replacing the private key requires
-updating that public key before publishing another release. The workflow fails
-closed if the secret is missing or does not match.
+The sidecars remain Cargo binary targets. `src/build.rs` builds or stages them
+beside the development executable; release packaging will need to carry the
+same required binaries and Qt runtime components. macOS still delegates
+FFmpeg and ffprobe to Homebrew. A build from source needs Qt 6.10 or newer and
+the toolchains listed in [README.md](../README.md#build-from-source).
 
-For every release, set the root Cargo version to the new tag version and add
-`changelog/vVERSION.md`. Push the corresponding `vVERSION` tag. After all six
-archives have uploaded and passed validation, publish the draft release.
-When Rust dependencies change, regenerate `licenses/third-party.html` with
-`cargo about generate --locked --config licenses/about.toml --output-file licenses/third-party.html licenses/about.hbs` before tagging.
-Keep the root Cargo version equal to the newest published release so the
-unversioned installation command resolves an available archive:
+When Rust dependencies change, regenerate `licenses/third-party.html`:
 
 ```sh
-cargo binstall --git https://github.com/VinVel/Quiver --only-signed quiver
+cargo about generate --locked --config licenses/about.toml --output-file licenses/third-party.html licenses/about.hbs
 ```
-
-The same command upgrades Quiver when the root manifest points to a newer
-published release. Cargo and cargo-binstall are prerequisites; macOS media
-processing also requires Homebrew FFmpeg and ffprobe.
-
-For a local native release check:
-
-```sh
-cargo build --release --locked --target "$(rustc -vV | sed -n 's/^host: //p')" --bins
-uv run --no-project python scripts/package_release.py --target "$(rustc -vV | sed -n 's/^host: //p')"
-```
-
-The release workflow signs and tests the archive. CI uses a fresh temporary
-signing key to exercise signature verification on pull requests without exposing
-the production key.

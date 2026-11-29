@@ -1,22 +1,12 @@
 [package]
 name = "quiver"
 version = "0.2.1"
-description = "A terminal interface for yt-dlp"
+description = "A desktop interface for yt-dlp"
 authors = ["VinVel"]
 edition = "2024"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/VinVel/Quiver"
 build = "src/build.rs"
-
-[package.metadata.binstall]
-pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ version }-{ target }.txz"
-pkg-fmt = "txz"
-bin-dir = "{ bin }{ binary-ext }"
-disabled-strategies = ["quick-install", "compile"]
-
-[package.metadata.binstall.signing]
-algorithm = "minisign"
-pubkey = "RWQWH4Bng1t+D8jgYxgWwdut97mwdkxWAXpze9CwX4M/jWSpNAy54QU+"
 
 [lints.clippy]
 all = "warn"
@@ -35,13 +25,15 @@ tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt-
 tokio-util = { version = "0.7", features = ["rt"] }
 thiserror = "2"
 tempfile = "3"
-ratatui-kit = { version = "0.12.0", features = ["virtual-list"] }
-crossterm = "0.29"
-tui-input = "0.15"
+qtbridge = "0.4.1"
+base64 = "0.22"
+scraper = "0.24"
+url = "2"
 directories = "6"
 clap = { version = "4", features = ["derive"] }
-textwrap = "0.16"
-ansi-to-tui = "8.0.1"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ashpd = { version = "0.13.13", default-features = false, features = ["tokio", "file_chooser"] }
 
 [build-dependencies]
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "rustls"] }

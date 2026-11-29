@@ -19,25 +19,13 @@ jobs:
             runner: windows-latest
             target: x86_64-pc-windows-msvc
 
-          - name: Windows arm64
-            runner: windows-11-arm
-            target: aarch64-pc-windows-msvc
-
-          - name: macOS Intel
-            runner: macos-26-intel
-            target: x86_64-apple-darwin
-
           - name: macOS arm64
             runner: macos-26
             target: aarch64-apple-darwin
 
           - name: Linux x64 GNU
-            runner: ubuntu-22.04
+            runner: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
-
-          - name: Linux arm64 GNU
-            runner: ubuntu-22.04-arm
-            target: aarch64-unknown-linux-gnu
 
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.runner }}
@@ -67,21 +55,15 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
-
-      - name: Install cargo-binstall
-        uses: cargo-bins/cargo-binstall@main
-
-      - name: Install Minisign-compatible signing tool
-        run: cargo binstall rsign2@0.6.6 --no-confirm
+          components: clippy, rustfmt
 
       - name: Install .NET SDK
-        if: ${{ !(matrix.name == 'Windows x64' || matrix.name == 'Windows arm64') }}
         uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
 
-      - name: install dependencies (Linux only)
-        if: ${{ matrix.name == 'Linux x64 GNU' || matrix.name == 'Linux arm64 GNU' }}
+      - name: Install native build dependencies (Linux)
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
@@ -90,8 +72,27 @@ jobs:
             libssl-dev \
             pkg-config
 
-      - name: Build TUI and sidecars
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.10.1'
+          archives: ${{ runner.os == 'Linux' && 'qtbase qtdeclarative qtsvg qtwayland' || 'qtbase qtdeclarative qtsvg' }}
+          cache: true
+
+      - name: Configure macOS Qt framework path
+        if: runner.os == 'macOS'
+        shell: bash
+        run: echo "DYLD_FRAMEWORK_PATH=$QT_ROOT_DIR/lib" >> "$GITHUB_ENV"
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Build GUI and sidecars
         run: cargo build --locked --target ${{ matrix.target }} --bins
 
-      - name: Test TUI and sidecars
+      - name: Test GUI and sidecars
         run: cargo test --locked --target ${{ matrix.target }}
+
+      - name: Lint Rust
+        if: runner.os == 'Linux'
+        run: cargo clippy --locked --all-targets --all-features
