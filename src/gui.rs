@@ -38,7 +38,6 @@ pub struct Backend {
     directory: String,
     cookies: String,
     preview: String,
-    status: String,
     running: bool,
     selected: i32,
     advanced: bool,
@@ -62,7 +61,6 @@ impl Default for Backend {
             directory: inputs.directory,
             cookies: inputs.cookies_path,
             preview: String::new(),
-            status: String::new(),
             running: false,
             selected: 0,
             advanced: false,
@@ -85,7 +83,6 @@ impl Backend {
     qproperty!("directory", Member = directory, Notify = directory_changed);
     qproperty!("cookies", Member = cookies, Notify = cookies_changed);
     qproperty!("preview", Member = preview, Notify = preview_changed);
-    qproperty!("status", Member = status, Notify = status_changed);
     qproperty!("running", Member = running, Notify = running_changed);
     qproperty!("selected", Member = selected, Notify = selected_changed);
     qproperty!("advanced", Member = advanced, Notify = advanced_changed);
@@ -98,8 +95,6 @@ impl Backend {
     fn cookies_changed(&mut self);
     #[qsignal]
     fn preview_changed(&mut self);
-    #[qsignal]
-    fn status_changed(&mut self);
     #[qsignal]
     fn running_changed(&mut self);
     #[qsignal]
@@ -187,14 +182,13 @@ impl Backend {
             return;
         }
         let Some(preview) = self.current_preview() else {
-            self.set_status("Enter a URL before downloading.".into());
+            self.show_output_message("Enter a URL before downloading.");
             return;
         };
         self.log = AnsiLog::default();
         self.clear_output();
         self.running = true;
         self.running_changed();
-        self.set_status("Downloading…".into());
         let request = DownloadRequest {
             preset_id: preview.preset.id,
             link: self.url.clone(),
@@ -219,7 +213,7 @@ impl Backend {
     fn cancel_download(&mut self) {
         if self.running {
             self.service.cancel();
-            self.set_status("Cancelling download…".into());
+            self.show_output_message("Cancelling download…");
         }
     }
 
@@ -311,13 +305,15 @@ impl Backend {
             directory: self.directory.clone(),
             cookies_path: self.cookies.clone(),
         }) {
-            self.set_status(error.to_string());
+            self.show_output_message(&error.to_string());
         }
     }
 
-    fn set_status(&mut self, status: String) {
-        self.status = status;
-        self.status_changed();
+    fn show_output_message(&mut self, message: &str) {
+        let prefix = if self.log.live_row { "\n" } else { "" };
+        for (html, replace) in self.log.push(&format!("{prefix}\x1b[0m{message}\n")) {
+            self.output_row(html, replace);
+        }
     }
 
     fn on_download_event(&mut self, event: DownloadEvent) {
@@ -330,19 +326,20 @@ impl Backend {
             DownloadEvent::Finished { success, exit_code } => {
                 self.running = false;
                 self.running_changed();
-                self.set_status(if success {
-                    "Download complete.".into()
+                let message = if success {
+                    "Download complete.".to_string()
                 } else {
                     format!(
                         "Download failed (exit code {}).",
                         exit_code.map_or_else(|| "unknown".into(), |code| code.to_string())
                     )
-                });
+                };
+                self.show_output_message(&message);
             }
             DownloadEvent::Failed(error) => {
                 self.running = false;
                 self.running_changed();
-                self.set_status(error);
+                self.show_output_message(&error);
             }
         }
     }
