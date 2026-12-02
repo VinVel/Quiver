@@ -399,6 +399,7 @@ ApplicationWindow {
                     Layout.fillWidth: true
                     Layout.row: 0
                     Layout.column: 0
+                    Layout.alignment: Qt.AlignTop
                     Layout.preferredWidth: root.wide ? 390 : -1
                     Layout.rowSpan: root.wide ? 2 : 1
                     Layout.preferredHeight: root.wide ? root.topPanelHeight + root.bottomPanelHeight + 12 : 550
@@ -468,7 +469,7 @@ ApplicationWindow {
 
                 GroupBox {
                     title: "Inputs"
-                    label: Label { text: "Inputs"; font.bold: true; font.pixelSize: 20 }
+                    label: Label { id: inputsHeading; text: "Inputs"; font.bold: true; font.pixelSize: 20 }
                     Layout.fillWidth: true
                     Layout.row: root.wide ? 0 : 1
                     Layout.column: root.wide ? 1 : 0
@@ -524,7 +525,17 @@ ApplicationWindow {
                             font.pixelSize: 13
                         }
                         Item { Layout.fillHeight: true }
-                        Label { text: "About"; font.bold: true; font.pixelSize: 20 }
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: aboutHeading.implicitHeight
+                            Label {
+                                id: aboutHeading
+                                x: inputsHeading.mapToItem(parent, 0, 0).x
+                                text: "About"
+                                font.bold: true
+                                font.pixelSize: 20
+                            }
+                        }
                         Label {
                             text: "Quiver includes third-party open-source components."
                             Layout.fillWidth: true
