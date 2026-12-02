@@ -554,15 +554,23 @@ ApplicationWindow {
                     ColumnLayout {
                         anchors.fill: parent
                         Label { text: "The command updates as inputs change."; Layout.fillWidth: true; wrapMode: Text.WordWrap }
-                        ScrollView {
+                        Frame {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            TextArea {
-                                text: Backend.preview
-                                readOnly: true
-                                selectByMouse: true
-                                wrapMode: TextArea.WrapAnywhere
-                                font.family: "monospace"
+                            ScrollView {
+                                anchors.fill: parent
+                                TextArea {
+                                    id: previewArea
+                                    text: Backend.preview
+                                    readOnly: true
+                                    selectByMouse: true
+                                    wrapMode: TextArea.WrapAnywhere
+                                    font.family: "monospace"
+                                    color: root.palette.text
+                                    selectionColor: root.palette.text
+                                    selectedTextColor: root.contrastOn(root.palette.text)
+                                    background: null
+                                }
                             }
                         }
                     }
