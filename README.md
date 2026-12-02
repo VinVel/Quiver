@@ -54,7 +54,8 @@ and the .NET 10 SDK. uv obtains the Python 3.11 version in `.python-version`
 when building the yt-dlp sidecar. Linux additionally needs OpenSSL development
 headers and `pkg-config`; a Wayland session needs the Qt Wayland plugin.
 
-On [Fedora 44 or newer](https://packages.fedoraproject.org/pkgs/nodejs24/nodejs24-bin/):
+On [Fedora 44 or newer](https://packages.fedoraproject.org/pkgs/nodejs24/nodejs24-bin/),
+the package manager supplies Node.js 24, npm, uv, and the .NET 10 SDK:
 
 ```sh
 sudo dnf install rust cargo gcc-c++ make pkgconf-pkg-config openssl-devel \
@@ -63,27 +64,22 @@ sudo dnf install rust cargo gcc-c++ make pkgconf-pkg-config openssl-devel \
   nodejs24-npm-bin uv dotnet-sdk-10.0
 ```
 
-On [Ubuntu 26.04](https://packages.ubuntu.com/resolute/qt6-base-dev) (with
-Universe enabled) or [Debian testing (forky)](https://packages.debian.org/forky/qt6-base-dev):
+On [Ubuntu 26.04](https://packages.ubuntu.com/resolute/qt6-base-dev), with
+Universe enabled, install the build packages and .NET 10 SDK:
 
 ```sh
 sudo apt install rustc cargo build-essential pkgconf libssl-dev \
   qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-svg-dev \
   qt6-svg-plugins qt6-wayland qml6-module-qtquick \
   qml6-module-qtquick-controls qml6-module-qtquick-layouts \
-  qml6-module-qtquick-dialogs
-case "$(. /etc/os-release; printf '%s' "$ID")" in
-  ubuntu) sudo apt install dotnet-sdk-10.0 ;;
-  debian) sudo apt install nodejs npm ;;
-esac
+  qml6-module-qtquick-dialogs dotnet-sdk-10.0
 ```
 
-Ubuntu 26.04's `nodejs` package is Node.js 22, so install Node.js 24 and npm
-separately. Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
-separately as well. Debian testing needs [.NET 10 installed outside apt](https://learn.microsoft.com/en-us/dotnet/core/install/linux-scripted-manual)
-because Microsoft's [Debian package feed](https://learn.microsoft.com/en-us/dotnet/core/install/linux-debian?tabs=dotnet10)
-only covers Debian 12 and 13.
-Debian 13 ships Qt older than 6.10, so this apt setup does not apply to it.
+Ubuntu 26.04's `nodejs` package is Node.js 22. Install Node.js 24 with npm
+from the [official Node.js download page](https://nodejs.org/en/download)
+(select v24 LTS) before building. Install
+[uv](https://docs.astral.sh/uv/getting-started/installation/)
+separately as well; it obtains Python 3.11 for the yt-dlp sidecar.
 Linux location browsing uses the desktop file chooser portal when available
 and falls back to Qt's dialog when it is not.
 
