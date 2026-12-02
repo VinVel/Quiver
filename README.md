@@ -1,5 +1,7 @@
 # Quiver
 
+![](./Screenshots/Screenshot.png)
+
 Quiver is a Qt Quick interface for `yt-dlp`. Paste a URL, choose one of eight
 presets, review the command preview, and start a download without writing a
 `yt-dlp` command by hand.
