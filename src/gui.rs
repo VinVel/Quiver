@@ -393,7 +393,7 @@ impl Backend {
 
 pub fn run() {
     let mut app = QApp::new();
-    let icon = include_bytes!("app-icon.png");
+    let icon = include_bytes!("assets/app-icon.png");
     // SAFETY: QApp has created QGuiApplication, and these bytes remain valid for the call.
     unsafe { quiver_set_window_icon(icon.as_ptr(), icon.len()) };
     app.register::<Backend>()
