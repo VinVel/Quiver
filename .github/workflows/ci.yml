@@ -24,7 +24,7 @@ jobs:
             target: aarch64-apple-darwin
 
           - name: Linux x64 GNU
-            runner: ubuntu-24.04
+            runner: ubuntu-26.04
             target: x86_64-unknown-linux-gnu
 
     name: ${{ matrix.name }}
@@ -70,13 +70,26 @@ jobs:
             build-essential \
             curl \
             libssl-dev \
-            pkg-config
+            pkg-config \
+            qt6-base-dev \
+            qt6-base-private-dev \
+            qt6-declarative-dev \
+            qt6-svg-dev \
+            qt6-svg-plugins \
+            qt6-wayland \
+            qml6-module-qtquick \
+            qml6-module-qtquick-controls \
+            qml6-module-qtquick-dialogs \
+            qml6-module-qtquick-layouts
+          qmake6 -query QT_VERSION
+          echo "QMAKE=$(command -v qmake6)" >> "$GITHUB_ENV"
 
       - name: Install Qt
+        if: runner.os != 'Linux'
         uses: jurplel/install-qt-action@v4
         with:
-          version: '6.10.1'
-          archives: ${{ runner.os == 'Linux' && 'qtbase qtdeclarative qtsvg qtwayland' || 'qtbase qtdeclarative qtsvg' }}
+          version: ${{ runner.os == 'macOS' && '6.11.2' || '6.10.1' }}
+          archives: qtbase qtdeclarative qtsvg
           cache: true
 
       - name: Configure macOS Qt framework path

@@ -42,6 +42,9 @@ fn build_window_icon() {
     let qt = qtbridge_build_utils::qt_build::QtInstallation::default();
     let mut builder = cc::Build::new();
     builder.cpp(true).std("c++17").file("src/window_icon.cpp");
+    if std::env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|value| value == "msvc") {
+        builder.flag("/Zc:__cplusplus");
+    }
     qt.configure_builder(&mut builder);
     for include in qt.include_dirs(["Gui"], false) {
         builder.include(include);
