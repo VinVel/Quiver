@@ -47,11 +47,11 @@ cd Quiver
 ```
 
 Building requires stable Rust (1.88 or newer), a C++ toolchain, Qt 6.10 or
-newer with Qt Base private development headers, Qt Quick, Qt Quick Controls,
-Qt Quick Dialogs, Qt SVG, and `qmake6` in `PATH`. The sidecar build also requires
-[uv](https://docs.astral.sh/uv/), Node.js 24 and npm (see `.node-version`),
-and the .NET 10 SDK. uv obtains the Python 3.11 version in `.python-version`
-when building the yt-dlp sidecar. Linux additionally needs OpenSSL development
+newer with Qt Base and Qt Declarative private development headers, Qt Quick,
+Qt Quick Controls, Qt Quick Dialogs, Qt SVG, and `qmake6` in `PATH`. The sidecar
+build also requires [uv](https://docs.astral.sh/uv/), Node.js 24 and npm
+(see `.node-version`), and the .NET 10 SDK. uv obtains Python 3.11 (see
+`.python-version`) when building the yt-dlp sidecar. Linux additionally needs OpenSSL development
 headers and `pkg-config`; a Wayland session needs the Qt Wayland plugin.
 
 On [Fedora 44 or newer](https://packages.fedoraproject.org/pkgs/nodejs24/nodejs24-bin/),
@@ -69,7 +69,8 @@ Universe enabled, install the build packages and .NET 10 SDK:
 
 ```sh
 sudo apt install rustc cargo build-essential pkgconf libssl-dev \
-  qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-svg-dev \
+  qt6-base-dev qt6-base-private-dev qt6-declarative-dev \
+  qt6-declarative-private-dev qt6-svg-dev \
   qt6-svg-plugins qt6-wayland qml6-module-qtquick \
   qml6-module-qtquick-controls qml6-module-qtquick-layouts \
   qml6-module-qtquick-dialogs dotnet-sdk-10.0

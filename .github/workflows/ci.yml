@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - name: Windows x64
-            runner: windows-latest
+            runner: windows-2022
             target: x86_64-pc-windows-msvc
 
           - name: macOS arm64
@@ -74,6 +74,7 @@ jobs:
             qt6-base-dev \
             qt6-base-private-dev \
             qt6-declarative-dev \
+            qt6-declarative-private-dev \
             qt6-svg-dev \
             qt6-svg-plugins \
             qt6-wayland \

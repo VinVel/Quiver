@@ -44,6 +44,7 @@ fn build_window_icon() {
     builder.cpp(true).std("c++17").file("src/window_icon.cpp");
     if std::env::var("CARGO_CFG_TARGET_ENV").is_ok_and(|value| value == "msvc") {
         builder.flag("/Zc:__cplusplus");
+        builder.flag("/permissive-");
     }
     qt.configure_builder(&mut builder);
     for include in qt.include_dirs(["Gui"], false) {
