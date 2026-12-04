@@ -49,19 +49,18 @@ cd Quiver
 Building requires stable Rust (1.88 or newer), a C++ toolchain, Qt 6.10 or
 newer with Qt Base and Qt Declarative private development headers, Qt Quick,
 Qt Quick Controls, Qt Quick Dialogs, Qt SVG, and `qmake6` in `PATH`. The sidecar
-build also requires [uv](https://docs.astral.sh/uv/), Node.js 24 and npm
-(see `.node-version`), and the .NET 10 SDK. uv obtains Python 3.11 (see
-`.python-version`) when building the yt-dlp sidecar. Linux additionally needs OpenSSL development
-headers and `pkg-config`; a Wayland session needs the Qt Wayland plugin.
+build also requires [uv](https://docs.astral.sh/uv/) and the .NET 10 SDK.
+The build downloads Deno to compile the POT provider. uv obtains Python 3.11
+(see `.python-version`) when building the yt-dlp sidecar. Linux additionally
+needs OpenSSL development headers and `pkg-config`; a Wayland session needs the
+Qt Wayland plugin.
 
-On [Fedora 44 or newer](https://packages.fedoraproject.org/pkgs/nodejs24/nodejs24-bin/),
-the package manager supplies Node.js 24, npm, uv, and the .NET 10 SDK:
+On Fedora 44 or newer, the package manager supplies uv and the .NET 10 SDK:
 
 ```sh
 sudo dnf install rust cargo gcc-c++ make pkgconf-pkg-config openssl-devel \
   qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel \
-  qt6-qtsvg qt6-qtwayland nodejs24 nodejs24-bin nodejs24-npm \
-  nodejs24-npm-bin uv dotnet-sdk-10.0
+  qt6-qtsvg qt6-qtwayland uv dotnet-sdk-10.0
 ```
 
 On [Ubuntu 26.04](https://packages.ubuntu.com/resolute/qt6-base-dev), with
@@ -76,11 +75,8 @@ sudo apt install rustc cargo build-essential pkgconf libssl-dev \
   qml6-module-qtquick-dialogs dotnet-sdk-10.0
 ```
 
-Ubuntu 26.04's `nodejs` package is Node.js 22. Install Node.js 24 with npm
-from the [official Node.js download page](https://nodejs.org/en/download)
-(select v24 LTS) before building. Install
-[uv](https://docs.astral.sh/uv/getting-started/installation/)
-separately as well; it obtains Python 3.11 for the yt-dlp sidecar.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
+separately; it obtains Python 3.11 for the yt-dlp sidecar.
 Linux location browsing uses the desktop file chooser portal when available
 and falls back to Qt's dialog when it is not.
 

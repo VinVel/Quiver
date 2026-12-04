@@ -64,7 +64,7 @@ fn configure_build_tracking() {
         "YTSubConverter/YTSubConverter.UI.Linux",
         "YTSubConverter/YTSubConverter.UI.Win",
         "bgutil-ytdlp-pot-provider/server/package.json",
-        "bgutil-ytdlp-pot-provider/server/package-lock.json",
+        "bgutil-ytdlp-pot-provider/server/deno.lock",
         "bgutil-ytdlp-pot-provider/server/src",
         "bgutil-ytdlp-pot-provider/plugin/yt_dlp_plugins",
         "yt-dlp/pyproject.toml",
@@ -1041,7 +1041,7 @@ mod bgutil_pot_provider {
         let server_dir = provider_dir.join("server");
 
         if !server_dir.join("package.json").is_file()
-            || !server_dir.join("package-lock.json").is_file()
+            || !server_dir.join("deno.lock").is_file()
             || !server_dir.join("src/main.ts").is_file()
         {
             warn(format!(
@@ -1060,12 +1060,12 @@ mod bgutil_pot_provider {
 
         let expected_sidecar = sidecar_dir().join(sidecar_file_name_for_host(SIDECAR_NAME));
         let build_stamp_path = sidecar_dir().join(format!("{SIDECAR_NAME}-{target}.build-stamp"));
-        let expected_build_stamp = format!("{}:{target}\n", deno::VERSION);
+        let expected_build_stamp = format!("deno-frozen-v1:{}:{target}\n", deno::VERSION);
         let sidecar_is_current = expected_sidecar.is_file()
             && fs::read_to_string(&build_stamp_path)
                 .is_ok_and(|stamp| stamp == expected_build_stamp)
             && !is_source_newer_than(&server_dir.join("package.json"), &expected_sidecar)
-            && !is_source_newer_than(&server_dir.join("package-lock.json"), &expected_sidecar)
+            && !is_source_newer_than(&server_dir.join("deno.lock"), &expected_sidecar)
             && !is_source_newer_than(&server_dir.join("src"), &expected_sidecar);
 
         if sidecar_is_current {
@@ -1075,7 +1075,6 @@ mod bgutil_pot_provider {
         let out_dir =
             PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR should be set by Cargo"));
         let build_dir = prepare_bgutil_build_directory(&server_dir, &out_dir);
-        install_bgutil_dependencies(&build_dir, &out_dir);
         let built_binary = compile_bgutil_sidecar(&build_dir, &target);
 
         fs::create_dir_all(
@@ -1123,40 +1122,10 @@ mod bgutil_pot_provider {
             &server_dir.join("package.json"),
             &build_dir.join("package.json"),
         );
-        copy_file_if_exists(
-            &server_dir.join("package-lock.json"),
-            &build_dir.join("package-lock.json"),
-        );
+        copy_file_if_exists(&server_dir.join("deno.lock"), &build_dir.join("deno.lock"));
         copy_directory(&server_dir.join("src"), &build_dir.join("src"));
 
         build_dir
-    }
-
-    fn install_bgutil_dependencies(build_dir: &Path, out_dir: &Path) {
-        let npm_cache_dir = out_dir.join("npm-cache");
-        let npm_status = Command::new(npm_executable())
-        // canvas is an unused optional jsdom integration, and it has no Windows ARM64 prebuild.
-        // Skipping dependency lifecycle scripts prevents npm from attempting a Cairo source build.
-        .args([
-            "ci",
-            "--omit=dev",
-            "--ignore-scripts",
-            "--no-audit",
-            "--no-fund",
-        ])
-        .env("npm_config_cache", npm_cache_dir)
-        .current_dir(build_dir)
-        .status()
-        .unwrap_or_else(|error| {
-            panic!(
-                "failed to start npm while installing bgutil POT provider dependencies in {}: {error}",
-                build_dir.display()
-            )
-        });
-        assert!(
-            npm_status.success(),
-            "npm ci failed while installing bgutil POT provider dependencies with status {npm_status}"
-        );
     }
 
     fn compile_bgutil_sidecar(build_dir: &Path, target: &str) -> PathBuf {
@@ -1170,11 +1139,14 @@ mod bgutil_pot_provider {
         let built_binary = build_dir.join(executable_name(SIDECAR_NAME));
         let deno_status = Command::new(&deno_sidecar)
             .env("DENO_DIR", build_dir.join("deno-cache"))
+            .env("DENO_NO_PROMPT", "1")
             .args([
                 "compile",
                 "--no-check",
-                "--no-lock",
-                "--node-modules-dir=manual",
+                "--lock=deno.lock",
+                "--frozen",
+                "--node-modules-dir=none",
+                "--exclude-unused-npm",
                 "--self-extracting",
                 "--allow-env",
                 "--allow-net",
@@ -1227,18 +1199,6 @@ mod bgutil_pot_provider {
             .metadata()
             .and_then(|metadata| metadata.modified())
             .is_ok_and(|modified| modified > destination_modified)
-    }
-
-    fn npm_executable() -> &'static str {
-        #[cfg(target_os = "windows")]
-        {
-            "npm.cmd"
-        }
-
-        #[cfg(not(target_os = "windows"))]
-        {
-            "npm"
-        }
     }
 }
 
