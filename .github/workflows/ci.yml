@@ -43,7 +43,7 @@ jobs:
           cache-python: true
           cache-dependency-glob: |
             yt-dlp/pyproject.toml
-            yt-dlp/bundle/requirements/*.txt
+            yt-dlp/uv.lock
 
       - name: Install Rust toolchain and targets
         uses: dtolnay/rust-toolchain@master

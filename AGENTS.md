@@ -32,7 +32,8 @@ Use stable Rust 1.88 or newer, Qt 6.10 or newer with Qt Base and Declarative
 private development headers, Qt Quick/Controls/Dialogs/Layouts/SVG, Qt 6 `qmake`
 (or `qmake6` via `QMAKE`), and a native C/C++ toolchain. Sidecar builds also
 need uv and the .NET 10 SDK; the build downloads Deno for the POT provider.
-uv uses `.python-version` (3.11) for yt-dlp. Linux also needs OpenSSL
+uv syncs yt-dlp's locked dependencies with a compatible Python (3.11 or newer),
+using an installed interpreter or downloading one. Linux also needs OpenSSL
 development headers, `pkg-config`, and the Qt Wayland plugin for Wayland
 sessions. Source builds may need network access for sidecars. When Rust
 dependencies change,

@@ -50,8 +50,9 @@ Building requires stable Rust (1.88 or newer), a C++ toolchain, Qt 6.10 or
 newer with Qt Base and Qt Declarative private development headers, Qt Quick,
 Qt Quick Controls, Qt Quick Dialogs, Qt SVG, and `qmake6` in `PATH`. The sidecar
 build also requires [uv](https://docs.astral.sh/uv/) and the .NET 10 SDK.
-The build downloads Deno to compile the POT provider. uv obtains Python 3.11
-(see `.python-version`) when building the yt-dlp sidecar. Linux additionally
+The build downloads Deno to compile the POT provider. For the yt-dlp sidecar,
+uv uses a compatible installed Python (3.11 or newer) or downloads one when
+needed, then syncs dependencies from yt-dlp's `uv.lock`. Linux additionally
 needs OpenSSL development headers and `pkg-config`; a Wayland session needs the
 Qt Wayland plugin.
 
@@ -76,7 +77,7 @@ sudo apt install rustc cargo build-essential pkgconf libssl-dev \
 ```
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
-separately; it obtains Python 3.11 for the yt-dlp sidecar.
+separately; it prepares the Python environment for the yt-dlp sidecar.
 Linux location browsing uses the desktop file chooser portal when available
 and falls back to Qt's dialog when it is not.
 

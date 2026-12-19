@@ -58,7 +58,6 @@ fn build_window_icon() {
 fn configure_build_tracking() {
     println!("cargo:rerun-if-env-changed=TARGET");
     println!("cargo:rerun-if-changed=src/build.rs");
-    println!("cargo:rerun-if-changed=.python-version");
     for source in [
         "YTSubConverter/YTSubConverter.Shared",
         "YTSubConverter/YTSubConverter.UI.Linux",
@@ -68,6 +67,7 @@ fn configure_build_tracking() {
         "bgutil-ytdlp-pot-provider/server/src",
         "bgutil-ytdlp-pot-provider/plugin/yt_dlp_plugins",
         "yt-dlp/pyproject.toml",
+        "yt-dlp/uv.lock",
         "yt-dlp/THIRD_PARTY_LICENSES.txt",
         "yt-dlp/bundle",
         "yt-dlp/devscripts",
@@ -307,7 +307,7 @@ mod yt_dlp {
     };
 
     pub const SIDECAR_NAME: &str = "yt-dlp";
-    const BUILD_RECIPE: &str = "pyinstaller-default-curl-cffi-v2";
+    const BUILD_RECIPE: &str = "uv-sync-pyinstaller-default-curl-cffi-v3";
     const OPTIONAL_PYTHON_IMPORTS: &[&str] = &[
         "brotli",
         "certifi",
@@ -351,9 +351,7 @@ mod yt_dlp {
         let expected_sidecar = sidecar_dir().join(sidecar_file_name_for_host(SIDECAR_NAME));
         let build_stamp_path = sidecar_dir().join(format!("{SIDECAR_NAME}-{target}.build-stamp"));
         let source_fingerprint = yt_dlp_source_fingerprint(&yt_dlp_source_dir);
-        let python_request = yt_dlp_python_request(&target);
-        let expected_build_stamp =
-            format!("{BUILD_RECIPE}:{python_request}:{target}:{source_fingerprint}\n");
+        let expected_build_stamp = format!("{BUILD_RECIPE}:{target}:{source_fingerprint}\n");
 
         if expected_sidecar.is_file()
             && fs::read_to_string(&build_stamp_path)
@@ -366,7 +364,7 @@ mod yt_dlp {
         let out_dir =
             PathBuf::from(env::var_os("OUT_DIR").expect("OUT_DIR should be set by Cargo"));
         let build_dir = prepare_yt_dlp_build_directory(&yt_dlp_source_dir, &out_dir);
-        let python = prepare_yt_dlp_build_environment(&build_dir, &target, &python_request);
+        let python = prepare_yt_dlp_build_environment(&build_dir, &target);
         generate_yt_dlp_lazy_extractors(&build_dir, &python);
         let built_binary = build_yt_dlp_executable(&build_dir, &python);
         verify_yt_dlp_executable(&built_binary);
@@ -405,6 +403,7 @@ mod yt_dlp {
         let mut hasher = Sha256::new();
         for relative_path in [
             "pyproject.toml",
+            "uv.lock",
             "THIRD_PARTY_LICENSES.txt",
             "bundle",
             "devscripts",
@@ -473,29 +472,34 @@ mod yt_dlp {
         for directory in ["bundle", "devscripts", "yt_dlp"] {
             copy_directory(&source_dir.join(directory), &build_dir.join(directory));
         }
-        for file in ["pyproject.toml", "THIRD_PARTY_LICENSES.txt"] {
+        for file in ["pyproject.toml", "uv.lock", "THIRD_PARTY_LICENSES.txt"] {
             copy_file_if_exists(&source_dir.join(file), &build_dir.join(file));
         }
 
         build_dir
     }
 
-    fn prepare_yt_dlp_build_environment(
-        build_dir: &Path,
-        target: &str,
-        python_request: &str,
-    ) -> PathBuf {
+    fn prepare_yt_dlp_build_environment(build_dir: &Path, target: &str) -> PathBuf {
         let virtual_environment = build_dir.join(".venv");
-        let mut create_environment = Command::new("uv");
-        configure_uv(&mut create_environment);
-        create_environment
-            .args(["venv", "--managed-python", "--python", python_request])
-            .arg(&virtual_environment)
+        let mut sync_environment = Command::new("uv");
+        configure_uv(&mut sync_environment);
+        sync_environment
+            .args([
+                "sync",
+                "--locked",
+                "--no-default-groups",
+                "--group",
+                "pyinstaller",
+                "--extra",
+                "default",
+                "--extra",
+                "curl-cffi",
+                "--no-install-project",
+            ])
+            .env("UV_PYTHON_PREFERENCE", "system")
+            .env("UV_PYTHON_ARCH", yt_dlp_python_architecture(target))
             .current_dir(build_dir);
-        run_yt_dlp_build_command(
-            &mut create_environment,
-            "create the Python environment; install uv and ensure it is available on PATH",
-        );
+        run_yt_dlp_build_command(&mut sync_environment, "sync yt-dlp's build dependencies");
 
         let python = yt_dlp_python_executable(&virtual_environment);
         assert!(
@@ -504,28 +508,6 @@ mod yt_dlp {
             python.display()
         );
         verify_yt_dlp_python_architecture(build_dir, &python, target);
-
-        let requirements_dir = build_dir.join("bundle").join("requirements");
-        let pyinstaller_requirements =
-            requirements_dir.join(yt_dlp_pyinstaller_requirements(target));
-        // Upstream generates curl-cffi.txt from the complete default extra plus curl-cffi. This
-        // includes yt-dlp-ejs, Mutagen, PyCryptodome, and all recommended networking libraries.
-        // SecretStorage is Linux-only, and Quiver supplies Deno as a separate sidecar.
-        let feature_requirements = requirements_dir.join("curl-cffi.txt");
-        let mut install_dependencies = Command::new("uv");
-        configure_uv(&mut install_dependencies);
-        install_dependencies
-            .args(["pip", "install", "--python"])
-            .arg(&python)
-            .args(["--require-hashes", "--strict", "--requirements"])
-            .arg(&pyinstaller_requirements)
-            .arg("--requirements")
-            .arg(&feature_requirements)
-            .current_dir(build_dir);
-        run_yt_dlp_build_command(
-            &mut install_dependencies,
-            "install yt-dlp's hash-pinned PyInstaller, default, yt-dlp-ejs, and curl-cffi dependencies",
-        );
 
         verify_yt_dlp_python_dependencies(build_dir, &python);
         python
@@ -537,18 +519,16 @@ mod yt_dlp {
             .env("UV_PYTHON_INSTALL_DIR", out_dir().join("uv-python"));
     }
 
-    fn yt_dlp_python_request(target: &str) -> String {
-        let version = include_str!("../.python-version").trim();
-        let platform = match target {
-            "aarch64-apple-darwin" => "macos-aarch64-none",
-            "aarch64-unknown-linux-gnu" => "linux-aarch64-gnu",
-            "x86_64-apple-darwin" => "macos-x86_64-none",
-            "x86_64-unknown-linux-gnu" => "linux-x86_64-gnu",
-            "aarch64-pc-windows-msvc" => "windows-aarch64-none",
-            "x86_64-pc-windows-msvc" => "windows-x86_64-none",
+    fn yt_dlp_python_architecture(target: &str) -> &'static str {
+        match target {
+            "aarch64-apple-darwin" | "aarch64-unknown-linux-gnu" | "aarch64-pc-windows-msvc" => {
+                "aarch64"
+            }
+            "x86_64-apple-darwin" | "x86_64-unknown-linux-gnu" | "x86_64-pc-windows-msvc" => {
+                "x86_64"
+            }
             unsupported => panic!("yt-dlp Python is not configured for target {unsupported}"),
-        };
-        format!("cpython-{version}-{platform}")
+        }
     }
 
     fn verify_yt_dlp_python_architecture(build_dir: &Path, python: &Path, target: &str) {
@@ -579,18 +559,6 @@ mod yt_dlp {
             actual_machine, expected_machine,
             "uv selected a Python interpreter for {actual_machine}, but yt-dlp target {target} requires {expected_machine}"
         );
-    }
-
-    fn yt_dlp_pyinstaller_requirements(target: &str) -> &'static str {
-        match target {
-            "aarch64-apple-darwin"
-            | "aarch64-unknown-linux-gnu"
-            | "x86_64-apple-darwin"
-            | "x86_64-unknown-linux-gnu" => "pyinstaller.txt",
-            "aarch64-pc-windows-msvc" => "win-arm64-pyinstaller.txt",
-            "x86_64-pc-windows-msvc" => "win-x64-pyinstaller.txt",
-            unsupported => panic!("yt-dlp source build is not configured for target {unsupported}"),
-        }
     }
 
     fn yt_dlp_python_executable(virtual_environment: &Path) -> PathBuf {
