@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - name: Linux x64 AppImage
-            runner: ubuntu-24.04
+            runner: ubuntu-26.04
             recipe: linux
             artifact: quiver-linux-x64
             file: dist/Quiver-linux-x64.tar.gz

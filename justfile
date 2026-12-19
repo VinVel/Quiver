@@ -54,7 +54,8 @@ linux: build
     cp target/release/quiver "$appdir/usr/bin/"
     desktop="$PWD/packaging/linux/quiver.desktop"
     icon="$PWD/src/assets/app-icon.png"
-    manifest=$(ls -t target/release/build/quiver-*/out/sidecar-manifest.json | head -1)
+    manifest=$(find target/release -type f -name sidecar-manifest.json -print -quit)
+    test -n "$manifest" || { echo 'Cargo sidecar manifest is missing' >&2; exit 1; }
     jq -r '.sidecars[] | select(.source == "staged") | .path' "$manifest" |
         while IFS= read -r source; do cp "$source" "$appdir/usr/bin/"; done
     mkdir -p target/bundle/tools/linuxdeploy target/bundle/tools/qt target/bundle/tools/bin
@@ -118,7 +119,8 @@ macos: build
     sed "s/@VERSION@/$version/g" packaging/macos/Info.plist.in > "$app/Contents/Info.plist"
     plutil -lint "$app/Contents/Info.plist"
     cp packaging/icons/quiver.icns "$app/Contents/Resources/Quiver.icns"
-    manifest=$(ls -t target/release/build/quiver-*/out/sidecar-manifest.json | head -1)
+    manifest=$(find target/release -type f -name sidecar-manifest.json -print -quit)
+    test -n "$manifest" || { echo 'Cargo sidecar manifest is missing' >&2; exit 1; }
     jq -r '.sidecars[] | select(.source == "staged") | .path' "$manifest" |
         while IFS= read -r source; do cp "$source" "$app/Contents/MacOS/"; done
     "$macdeployqt" "$app" -qmldir="$PWD/src/qml"
@@ -147,7 +149,7 @@ windows: build
     New-Item -ItemType Directory -Force $stage, $dist | Out-Null
     Copy-Item 'target/release/quiver.exe' (Join-Path $stage 'quiver.exe')
     Copy-Item 'packaging/icons/quiver.ico' (Join-Path $stage 'quiver.ico')
-    $manifest = Get-ChildItem 'target/release/build/quiver-*/out/sidecar-manifest.json' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+    $manifest = Get-ChildItem 'target/release' -Filter sidecar-manifest.json -Recurse -File | Sort-Object LastWriteTime -Descending | Select-Object -First 1
     if (-not $manifest) { throw 'Cargo sidecar manifest is missing' }
     $sidecars = (Get-Content $manifest.FullName -Raw | ConvertFrom-Json).sidecars
     foreach ($sidecar in $sidecars) {
