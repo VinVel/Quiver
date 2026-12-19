@@ -1,0 +1,142 @@
+name: Debug bundles
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x64 AppImage
+            runner: ubuntu-24.04
+            recipe: linux
+            artifact: quiver-linux-x64
+            file: dist/Quiver-linux-x64.tar.gz
+
+          - name: macOS arm64 app
+            runner: macos-26
+            recipe: macos
+            artifact: quiver-macos-arm64
+            file: dist/Quiver-macos-arm64.tar.gz
+
+          - name: Windows x64 MSI
+            runner: windows-2022
+            recipe: windows
+            artifact: quiver-windows-x64
+            file: dist/Quiver-windows-x64.msi
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@main
+        with:
+          version: "latest"
+          enable-cache: true
+          cache-python: true
+          cache-dependency-glob: |
+            yt-dlp/pyproject.toml
+            yt-dlp/uv.lock
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+
+      - name: Install .NET SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install just
+        uses: extractions/setup-just@v4
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            jq \
+            libssl-dev \
+            pkg-config \
+            qt6-base-dev \
+            qt6-base-private-dev \
+            qt6-declarative-dev \
+            qt6-declarative-private-dev \
+            qt6-svg-dev \
+            qt6-svg-plugins \
+            qt6-wayland \
+            qt6-wayland-dev \
+            qml6-module-qtquick \
+            qml6-module-qtquick-controls \
+            qml6-module-qtquick-dialogs \
+            qml6-module-qtquick-layouts
+          echo "QMAKE=$(command -v qmake6)" >> "$GITHUB_ENV"
+
+      - name: Install Qt
+        if: runner.os != 'Linux'
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ runner.os == 'macOS' && '6.11.2' || '6.10.1' }}
+          archives: qtbase qtdeclarative qtsvg
+          cache: true
+
+      - name: Install jq on macOS
+        if: runner.os == 'macOS'
+        shell: zsh {0}
+        run: command -v jq >/dev/null || brew install jq
+
+      - name: Install WiX
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Configure macOS Qt framework path
+        if: runner.os == 'macOS'
+        shell: zsh {0}
+        run: echo "DYLD_FRAMEWORK_PATH=$QT_ROOT_DIR/lib" >> "$GITHUB_ENV"
+
+      - name: Build Linux or Windows bundle
+        if: runner.os != 'macOS'
+        run: just ${{ matrix.recipe }}
+
+      - name: Build macOS bundle
+        if: runner.os == 'macOS'
+        shell: zsh {0}
+        run: just ${{ matrix.recipe }}
+
+      - name: Archive Linux AppImage
+        if: runner.os == 'Linux'
+        run: |
+          bundle=$(find dist -maxdepth 1 -name 'Quiver-*-x86_64.AppImage' -print -quit)
+          test -n "$bundle"
+          tar -czf dist/Quiver-linux-x64.tar.gz -C dist "$(basename "$bundle")"
+
+      - name: Archive macOS app
+        if: runner.os == 'macOS'
+        shell: zsh {0}
+        run: tar -czf dist/Quiver-macos-arm64.tar.gz -C dist Quiver.app
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.file }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 7

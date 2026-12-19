@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Quiver
+Comment=A desktop interface for yt-dlp
+Exec=quiver
+Icon=quiver
+Categories=AudioVideo;Video;
+Terminal=false

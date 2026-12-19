@@ -1,0 +1,30 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Quiver"
+           Manufacturer="VinVel"
+           Version="$(QuiverVersion)"
+           UpgradeCode="12DBE70F-A848-4336-9063-5C1C82EECB40"
+           Scope="perMachine">
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Quiver">
+        <File Source="$(SourceDir)\quiver.exe">
+          <Shortcut Id="QuiverStartMenuShortcut"
+                    Directory="ProgramMenuFolder"
+                    Name="Quiver"
+                    Description="Quiver video downloader"
+                    WorkingDirectory="INSTALLFOLDER"
+                    Icon="QuiverIcon.exe"
+                    Advertise="yes" />
+        </File>
+        <Files Include="$(SourceDir)\**">
+          <Exclude Files="$(SourceDir)\quiver.exe" />
+        </Files>
+      </Directory>
+    </StandardDirectory>
+
+    <Icon Id="QuiverIcon.exe" SourceFile="$(IconPath)" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(LicenseRtf)" />
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+  </Package>
+</Wix>
